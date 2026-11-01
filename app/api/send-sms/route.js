@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { sendConfirmationSMS } from '@/lib/smsProvider';
+import { db } from '@/lib/db';
+import { orders } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 
 export async function POST(request) {
   try {
@@ -15,11 +18,9 @@ export async function POST(request) {
     if (dbId) {
         try {
             const smsStatus = result ? "Sent" : "Failed";
-            await fetch(`https://profit-first-server.vercel.app/orders/${dbId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ smsStatus: smsStatus })
-            });
+            await db.update(orders)
+                .set({ smsStatus })
+                .where(eq(orders.id, Number(dbId)));
         } catch (dbError) {
             console.error("Failed to update DB with SMS status:", dbError);
             // We don't fail the request, just log it

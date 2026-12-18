@@ -1001,11 +1001,27 @@ export default function AnalyticsDashboard() {
          const dayStat = chartDataArr.find(d => isSameDay(d.fullDate, createdDate));
          if (dayStat) dayStat.orders += 1;
 
-         // Location
+         // Location (supports new nationwide ৳49 orders via district/shipping label as well as historical ৳60/৳99 orders)
          const shippingCost = parseFloat(order.shippingCost) || 0;
-         if (shippingCost === 60) locationDist.InsideDhaka++;
-         else if (shippingCost === 99) locationDist.OutsideDhaka++;
-         else locationDist.Other++;
+         const shipLabel = (order.shippingMethod || order.shipping || '').trim();
+         if (
+           order.district === 'Dhaka City' ||
+           shipLabel === 'Inside Dhaka' ||
+           shipLabel === 'ঢাকার ভিতরে' ||
+           shippingCost === 60
+         ) {
+           locationDist.InsideDhaka++;
+         } else if (
+           (order.district && order.district !== 'Dhaka City') ||
+           shipLabel === 'Outside Dhaka' ||
+           shipLabel === 'ঢাকার বাহিরে' ||
+           shipLabel === 'ঢাকার বাইরে' ||
+           shippingCost === 99
+         ) {
+           locationDist.OutsideDhaka++;
+         } else {
+           locationDist.Other++;
+         }
 
          // Status
          const status = order.status || 'Processing';

@@ -4,10 +4,36 @@ import { orders, partialOrders } from '@/lib/db/schema';
 import { eq, or, and, not, inArray } from 'drizzle-orm';
 import { sendConfirmationSMS } from '@/lib/smsProvider';
 import { parseAddress } from '@/lib/addressParser';
+import {
+  BOOK_PRICE,
+  DEFAULT_SHIPPING_METHOD_BN,
+  POST_ID,
+  POST_TYPE,
+  PRODUCT_ID,
+  calculateOrderPricing,
+} from '@/lib/pricing';
 
 export async function POST(request) {
   try {
     const data = await request.json();
+
+    if (!data.name?.trim() || !data.number?.trim() || !data.address?.trim()) {
+      return NextResponse.json(
+        { success: false, message: "Name, phone number, and address are required." },
+        { status: 400 }
+      );
+    }
+
+    // ======== AUTHORITATIVE SERVER-SIDE PRICING ========
+    const pricing = calculateOrderPricing({
+      items: data.items,
+      quantity: data.quantity,
+    });
+    const shippingLabel =
+      typeof data.shipping === 'string' && data.shipping.trim()
+        ? data.shipping.trim()
+        : DEFAULT_SHIPPING_METHOD_BN;
+    // ===================================================
     
     // ======== DUPLICATE ORDER PREVENTION ========
     if (data.number) {
@@ -77,18 +103,18 @@ export async function POST(request) {
     
     const inserted = await db.insert(orders).values({
       orderId,
-      name: data.name,
-      number: data.number,
-      address: data.address,
-      shipping: data.shipping,
-      shippingCost: data.shippingCost,
-      totalValue: data.totalValue,
+      name: data.name.trim(),
+      number: data.number.trim(),
+      address: data.address.trim(),
+      shipping: shippingLabel,
+      shippingCost: pricing.shippingCost,
+      totalValue: pricing.totalValue,
       status: data.status || "Processing",
       phoneCallStatus: data.phoneCallStatus || "Pending",
-      items: data.items,
-      currency: data.currency || "BDT",
-      postId: data.postId,
-      postType: data.postType,
+      items: pricing.items,
+      currency: pricing.currency,
+      postId: data.postId || String(POST_ID),
+      postType: data.postType || POST_TYPE,
       clientInfo: data.clientInfo,
       marketing: data.marketing,
       gender: predictedGender,
@@ -182,10 +208,14 @@ export async function POST(request) {
                   country: hashFn('bd')
                 },
                 custom_data: {
-                  currency: data.currency || 'BDT',
-                  value: Number(data.totalValue) || (490 + Number(data.shippingCost || 60)),
+                  currency: pricing.currency,
+                  value: pricing.totalValue,
                   content_type: 'product',
-                  contents: data.items?.map(i => ({ id: i.postId || i.item_id || 'unknown', quantity: 1 })) || []
+                  contents: pricing.items.map(i => ({
+                    id: i.postId || i.item_id || PRODUCT_ID,
+                    quantity: i.quantity || 1,
+                    item_price: BOOK_PRICE,
+                  }))
                 }
               }
             ]
@@ -221,7 +251,12 @@ export async function POST(request) {
       gender: inserted[0].gender,
       district: parsedLocation.district,
       thana: parsedLocation.thana,
-      zip: parsedLocation.postal_code
+      zip: parsedLocation.postal_code,
+      bookPrice: pricing.unitPrice,
+      bookSubtotal: pricing.bookSubtotal,
+      shippingCost: pricing.shippingCost,
+      totalValue: pricing.totalValue,
+      quantity: pricing.quantity
     });
   } catch (error) {
     console.error("Order Creation Error:", error);
@@ -266,6 +301,7 @@ export async function GET(request) {
       shippingMethod: o.shipping,
       shippingCost: o.shippingCost,
       totalValue: o.totalValue,
+      items: o.items || [],
       ip: o.clientInfo?.ip || "",
       userAgent: o.clientInfo?.userAgent || "",
       deviceId: o.clientInfo?.deviceId || "",

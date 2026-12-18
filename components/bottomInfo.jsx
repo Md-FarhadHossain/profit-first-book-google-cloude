@@ -3,6 +3,7 @@ import React from 'react';
 import Image from "next/image";
 import heroBookCover from "@/components/assets/hero-book-cover.webp";
 import OrderNowBtn from './orderNowBtn';
+import { DISCOUNT_BADGE_TEXT } from "@/lib/pricing";
 
 export default function HeroSection() {
   // Load Fonts and Icons
@@ -89,10 +90,10 @@ export default function HeroSection() {
               {/* Price Box */}
               <div className="bg-white lg:bg-[#F0FFF4]/50 border-2 border-dashed border-[#28a745] rounded-2xl p-4 lg:p-6 mb-8 relative w-full max-w-[400px] lg:max-w-none lg:w-auto lg:inline-block">
                 <div className="absolute -top-4 left-1/2 lg:left-8 -translate-x-1/2 lg:translate-x-0 bg-[#dc3545] text-white py-1 px-4 rounded-full text-sm font-bold shadow-md whitespace-nowrap">
-                  ২৫% ছাড়!
+                  {DISCOUNT_BADGE_TEXT}
                 </div>
                 <div className="flex justify-center lg:justify-start items-end gap-4 pt-2">
-                  <span className="text-4xl lg:text-5xl font-bold text-[#28a745]">৳ ৪৯০</span>
+                  <span className="text-4xl lg:text-5xl font-bold text-[#28a745]">৳ ৫৫০</span>
                   <span className="text-2xl lg:text-3xl line-through text-gray-400 mb-1">৳ ৭৯০</span>
                 </div>
               </div>

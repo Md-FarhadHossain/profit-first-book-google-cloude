@@ -51,6 +51,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
 import { sendToSteadfast, sendBulkToSteadfast } from "../../actions/courier";
 import hubsData from "../../../steadfast_hubs.json";
+import { BOOK_PRICE, DELIVERY_CHARGE } from "@/lib/pricing";
 
 // --- CONFIGURATION ---
 const ACTION_OPTIONS = [
@@ -70,8 +71,9 @@ const CALL_OPTIONS = [
   { label: "No Answer", value: "No Answer" },
 ];
 const SHIPPING_METHOD_OPTIONS = [
-  { label: "Inside Dhaka", value: "Inside Dhaka", cost: 60 },
-  { label: "Outside Dhaka", value: "Outside Dhaka", cost: 99 },
+  { label: `Nationwide (৳${DELIVERY_CHARGE})`, value: "Nationwide Delivery", cost: DELIVERY_CHARGE },
+  { label: `Inside Dhaka (৳${DELIVERY_CHARGE})`, value: "Inside Dhaka", cost: DELIVERY_CHARGE },
+  { label: `Outside Dhaka (৳${DELIVERY_CHARGE})`, value: "Outside Dhaka", cost: DELIVERY_CHARGE },
 ];
 // --- DATE PRESET OPTIONS ---
 const DATE_PRESETS = [
@@ -629,6 +631,8 @@ const ActionDropdown = ({ currentStatus, onStatusChange }) => {
 };
 const ShippingMethodDropdown = ({ currentMethod, onMethodChange }) => {
   const methodStyles = {
+    "Nationwide Delivery":
+      "border-emerald-500/50 bg-emerald-900/20 text-emerald-200 focus:border-emerald-500 focus:ring-emerald-500",
     "Inside Dhaka":
       "border-green-500/50 bg-green-900/20 text-green-200 focus:border-green-500 focus:ring-green-500",
     "Outside Dhaka":
@@ -638,7 +642,7 @@ const ShippingMethodDropdown = ({ currentMethod, onMethodChange }) => {
   };
   const currentStyle = methodStyles[currentMethod] || methodStyles.Default;
   return (
-    <div className="relative w-40">
+    <div className="relative w-full sm:w-48">
       <select
         value={currentMethod}
         onChange={(e) => onMethodChange(e.target.value)}
@@ -1614,7 +1618,7 @@ const OrderModal = ({
                           if (newDistrict) {
                             const autoMethod = newDistrict === "Dhaka City" ? "Inside Dhaka" : "Outside Dhaka";
                             if (order.shippingMethod !== autoMethod) {
-                              onShippingMethodChange(autoMethod);
+                              onShippingMethodChange(autoMethod, true);
                             }
                           }
                         }}
@@ -1829,14 +1833,14 @@ const OrderModal = ({
                 <div className="space-y-3 pb-4 border-b border-gray-700/50 mb-4">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-medium text-gray-400 uppercase tracking-widest">Subtotal</span>
-                    <span className="font-semibold text-gray-300">{(order.totalValue - order.shippingCost) || 490} ৳</span>
+                    <span className="font-semibold text-gray-300">{(order.totalValue - order.shippingCost) || BOOK_PRICE} ৳</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="flex items-center gap-2 text-xs font-medium text-gray-400 uppercase tracking-widest">
                       Shipping 
                       <span className="text-[9px] font-bold bg-gray-700/80 text-gray-300 px-1.5 py-0.5 rounded-md border border-gray-600">{order.shippingMethod}</span>
                     </span>
-                    <span className={`font-bold ${order.shippingCost === 60 ? 'text-green-400' : 'text-orange-400'}`}>+{order.shippingCost} ৳</span>
+                    <span className={`font-bold ${order.shippingCost === DELIVERY_CHARGE ? 'text-emerald-400' : order.shippingCost === 60 ? 'text-green-400' : 'text-orange-400'}`}>+{order.shippingCost} ৳</span>
                   </div>
                 </div>
                 
@@ -1992,11 +1996,21 @@ const OrderModal = ({
   );
 };
 // --- LOGIC HELPERS ---
-const getShippingLocation = (shippingCost) => {
-  if (shippingCost === 60)
+const getShippingLocation = (orderOrCost) => {
+  const isObj = orderOrCost && typeof orderOrCost === "object";
+  const shippingCost = isObj ? orderOrCost.shippingCost : orderOrCost;
+  const district = isObj ? orderOrCost.district : "";
+  const sm = isObj ? (orderOrCost.shippingMethod || orderOrCost.shipping || "") : "";
+
+  if (district === "Dhaka City" || sm === "Inside Dhaka" || sm === "ঢাকার ভিতরে" || shippingCost === 60) {
     return { location: "Inside Dhaka", color: "text-green-400" };
-  if (shippingCost === 99)
+  }
+  if ((district && district !== "Dhaka City") || sm === "Outside Dhaka" || sm === "ঢাকার বাহিরে" || sm === "ঢাকার বাইরে" || shippingCost === 99) {
     return { location: "Outside Dhaka", color: "text-orange-400" };
+  }
+  if (sm === "Nationwide Delivery" || sm === "সারাদেশে হোম ডেলিভারি" || shippingCost === DELIVERY_CHARGE) {
+    return { location: "Nationwide", color: "text-emerald-400" };
+  }
   return { location: "N/A", color: "text-gray-400" };
 };
 const formatTimeAgo = (dateString) => {
@@ -2187,13 +2201,19 @@ export default function App() {
         customer: order.customer || { name: order.name || "N/A", phone: order.number || "N/A" },
         address: order.address || "N/A",
         shippingMethod: (() => {
-          let sm = order.shippingMethod || order.shipping || "";
-          if (sm === "ঢাকার বাইরে" || sm === "Outside Dhaka") return "Outside Dhaka";
+          let sm = (order.shippingMethod || order.shipping || "").trim();
+          if (sm === "ঢাকার বাহিরে" || sm === "ঢাকার বাইরে" || sm === "Outside Dhaka") return "Outside Dhaka";
           if (sm === "ঢাকার ভিতরে" || sm === "Inside Dhaka") return "Inside Dhaka";
+          if (sm === "সারাদেশে হোম ডেলিভারি" || sm === "Nationwide Delivery") {
+            if (order.district === "Dhaka City") return "Inside Dhaka";
+            if (order.district && order.district !== "Dhaka City") return "Outside Dhaka";
+            return "Nationwide Delivery";
+          }
           if (order.shippingCost === 99 || order.shippingCost > 60) return "Outside Dhaka";
           if (order.shippingCost === 60) return "Inside Dhaka";
+          if (order.district === "Dhaka City") return "Inside Dhaka";
           if (order.district && order.district !== "Dhaka City") return "Outside Dhaka";
-          return "Inside Dhaka";
+          return "Nationwide Delivery";
         })(),
         shippingCost: order.shippingCost || 0,
         totalValue: order.totalValue || 0,
@@ -2608,14 +2628,26 @@ export default function App() {
       setTimeout(() => { activeRequestsRef.current = Math.max(0, activeRequestsRef.current - 1); }, 2000);
     }
   };
-  const handleShippingMethodChange = async (id, newMethod) => {
+  const handleShippingMethodChange = async (id, newMethod, preserveHistoricalCost = false) => {
     const selectedOption = SHIPPING_METHOD_OPTIONS.find(
       (option) => option.value === newMethod
     );
     if (!selectedOption) return;
     
+    const targetOrder = orders.find((o) => o.id === id) || selectedOrder;
+    const isHistoricalCost =
+      preserveHistoricalCost &&
+      targetOrder &&
+      typeof targetOrder.shippingCost === "number" &&
+      targetOrder.shippingCost > 0 &&
+      targetOrder.shippingCost !== DELIVERY_CHARGE;
+
     activeRequestsRef.current++;
-    const newCost = selectedOption.cost;
+    const newCost = isHistoricalCost ? targetOrder.shippingCost : selectedOption.cost;
+    const newTotal = targetOrder
+      ? targetOrder.totalValue - targetOrder.shippingCost + newCost
+      : BOOK_PRICE + newCost;
+
     setOrders((prev) =>
       prev.map((o) =>
         o.id === id
@@ -2644,6 +2676,7 @@ export default function App() {
           body: JSON.stringify({
             shippingMethod: newMethod,
             shippingCost: newCost,
+            totalValue: newTotal,
           }),
         }
       );
@@ -2986,8 +3019,8 @@ export default function App() {
           onCallStatusChange={(val) =>
             handleCallStatusChange(selectedOrder.id, val)
           }
-          onShippingMethodChange={(val) =>
-            handleShippingMethodChange(selectedOrder.id, val)
+          onShippingMethodChange={(val, preserveCost) =>
+            handleShippingMethodChange(selectedOrder.id, val, preserveCost)
           }
           onPriceChange={(val) => handlePriceChange(selectedOrder.id, val)}
           onLocationChange={(d, t, a) => handleLocationChange(selectedOrder.id, d, t, a)}
@@ -3313,9 +3346,7 @@ export default function App() {
             <tbody className="divide-y-0 md:divide-y divide-transparent md:divide-gray-700 bg-transparent md:bg-gray-800 block md:table-row-group w-full outline-none">
               {paginatedOrders.length > 0 ? (
                 paginatedOrders.map((order, index) => {
-                  const { location, color } = getShippingLocation(
-                    order.shippingCost
-                  );
+                  const { location, color } = getShippingLocation(order);
                   // --- READINESS CHECK ---
                   const todayStr = format(new Date(), "yyyy-MM-dd");
                   const isScheduledToday = order.scheduledDate === todayStr && !["Cancelled", "Returned", "Fake", "Duplicate", "Abandoned", "Delivered", "Shipped"].includes(order.status);
@@ -3596,10 +3627,13 @@ export default function App() {
                               </span>
                             </div>
                             <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 min-w-max ${
-                              color === 'text-teal-400' ? 'border-teal-500/30 bg-teal-500/10 text-teal-300'
-                              : 'border-orange-500/30 bg-orange-500/10 text-orange-300'
+                              location === 'Inside Dhaka'
+                                ? 'border-teal-500/30 bg-teal-500/10 text-teal-300'
+                                : location === 'Outside Dhaka'
+                                  ? 'border-orange-500/30 bg-orange-500/10 text-orange-300'
+                                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
                             }`}>
-                              {order.shippingMethod === 'Inside Dhaka' ? 'INSIDE DHAKA' : 'OUTSIDE DHAKA'}
+                              {location === 'Inside Dhaka' ? 'INSIDE DHAKA' : location === 'Outside Dhaka' ? 'OUTSIDE DHAKA' : 'NATIONWIDE'}
                             </span>
                           </div>
 

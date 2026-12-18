@@ -3,6 +3,12 @@ import { db } from '@/lib/db';
 import { partialOrders, steadfastHistory } from '@/lib/db/schema';
 import { eq, inArray } from 'drizzle-orm';
 import { parseAddress } from '@/lib/addressParser';
+import {
+  DEFAULT_SHIPPING_METHOD_BN,
+  POST_ID,
+  POST_TYPE,
+  calculateOrderPricing,
+} from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +21,14 @@ export async function POST(request) {
     }
     
     const parsedLocation = parseAddress(data.address);
+    const pricing = calculateOrderPricing({
+      items: data.items,
+      quantity: data.quantity,
+    });
+    const shippingLabel =
+      typeof data.shipping === 'string' && data.shipping.trim()
+        ? data.shipping.trim()
+        : DEFAULT_SHIPPING_METHOD_BN;
     
     // ======== AI GENDER DETECTION ========
     let predictedGender = data.gender || '';
@@ -68,13 +82,13 @@ export async function POST(request) {
       name: data.name,
       number: data.number,
       address: data.address,
-      shipping: data.shipping,
-      shippingCost: data.shippingCost,
-      totalValue: data.totalValue,
-      items: data.items,
-      currency: data.currency,
-      postId: data.postId,
-      postType: data.postType,
+      shipping: shippingLabel,
+      shippingCost: pricing.shippingCost,
+      totalValue: pricing.totalValue,
+      items: pricing.items,
+      currency: pricing.currency,
+      postId: data.postId || String(POST_ID),
+      postType: data.postType || POST_TYPE,
       clientInfo: data.clientInfo,
       marketing: data.marketing,
       localTime: data.localTime,
@@ -87,10 +101,11 @@ export async function POST(request) {
         name: data.name,
         number: data.number,
         address: data.address,
-        shipping: data.shipping,
-        shippingCost: data.shippingCost,
-        totalValue: data.totalValue,
-        items: data.items,
+        shipping: shippingLabel,
+        shippingCost: pricing.shippingCost,
+        totalValue: pricing.totalValue,
+        items: pricing.items,
+        currency: pricing.currency,
         clientInfo: data.clientInfo,
         marketing: data.marketing,
         localTime: data.localTime,

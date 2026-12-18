@@ -17,7 +17,10 @@ export async function PATCH(request, props) {
     if (action === "call-status") {
       await db.update(orders).set({ phoneCallStatus: body.callStatus }).where(eq(orders.id, Number(id)));
     } else if (action === "shipping-method") {
-      await db.update(orders).set({ shipping: body.shippingMethod, shippingCost: body.shippingCost }).where(eq(orders.id, Number(id)));
+      const updateData = { shipping: body.shippingMethod };
+      if (body.shippingCost !== undefined) updateData.shippingCost = Number(body.shippingCost);
+      if (body.totalValue !== undefined) updateData.totalValue = Number(body.totalValue);
+      await db.update(orders).set(updateData).where(eq(orders.id, Number(id)));
     } else if (action === "price") {
       await db.update(orders).set({ totalValue: body.totalValue }).where(eq(orders.id, Number(id)));
     } else if (action === "note") {
@@ -59,6 +62,7 @@ export async function PATCH(request, props) {
             number: order.number,
             address: order.address,
             shipping: order.shipping,
+            shippingCost: order.shippingCost,
             totalValue: order.totalValue,
             items: order.items,
             date: new Date().toISOString()

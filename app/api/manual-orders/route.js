@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@libsql/client';
+import {
+  BOOK_PRICE,
+  CURRENCY,
+  DEFAULT_SHIPPING_METHOD_EN,
+  DELIVERY_CHARGE,
+  PRODUCT_CATEGORY,
+  PRODUCT_ID,
+  PRODUCT_NAME,
+} from '@/lib/pricing';
 
 function getClient() {
   return createClient({
@@ -17,27 +26,59 @@ export async function POST(request) {
     const name    = data.customerDetails?.firstName || data.name || '';
     const number  = data.customerDetails?.phone     || data.number || '';
     const address = data.customerDetails?.address   || data.address || '';
-    const shipping     = data.shippingInfo?.title || data.shipping || 'Inside Dhaka';
-    const shippingCost = Number(data.shippingInfo?.cost ?? data.shippingCost ?? 60);
-    const productPrice = Number(data.productPrice || data.product?.price || data.totalValue || 490);
-    const totalValue   = productPrice + shippingCost;
-    const note         = data.note || '';
-    const marketing    = JSON.stringify({ utm_source: 'manual' });
-
-    // New fields for Facebook advanced matching
     const district = data.district || '';
     const thana    = data.thana    || '';
     const zip      = data.zip      || '';
     const gender   = data.gender   || '';
+
+    const quantity = Math.max(1, parseInt(data.quantity, 10) || 1);
+    const shipping =
+      data.shippingInfo?.title ||
+      data.shipping ||
+      (district ? (district === 'Dhaka City' ? 'Inside Dhaka' : 'Outside Dhaka') : DEFAULT_SHIPPING_METHOD_EN);
+
+    const rawShippingCost = data.shippingInfo?.cost ?? data.shippingCost;
+    const parsedShippingCost =
+      rawShippingCost !== undefined && rawShippingCost !== '' && rawShippingCost !== null
+        ? Number(rawShippingCost)
+        : NaN;
+    const shippingCost =
+      Number.isFinite(parsedShippingCost) && parsedShippingCost >= 0
+        ? parsedShippingCost
+        : DELIVERY_CHARGE;
+
+    const rawProductPrice = data.productPrice ?? data.product?.price;
+    const parsedProductPrice =
+      rawProductPrice !== undefined && rawProductPrice !== '' && rawProductPrice !== null
+        ? Number(rawProductPrice)
+        : NaN;
+    const productPrice =
+      Number.isFinite(parsedProductPrice) && parsedProductPrice >= 0
+        ? parsedProductPrice
+        : BOOK_PRICE * quantity;
+
+    const totalValue = productPrice + shippingCost;
+    const unitPrice  = Math.round((productPrice / quantity) * 100) / 100;
+    const items      = JSON.stringify([
+      {
+        item_id: PRODUCT_ID,
+        item_name: PRODUCT_NAME,
+        price: unitPrice,
+        item_category: PRODUCT_CATEGORY,
+        quantity,
+      },
+    ]);
+    const note       = data.note || '';
+    const marketing  = JSON.stringify({ utm_source: data.source || 'manual' });
 
     const client = getClient();
 
     const result = await client.execute({
       sql: `INSERT INTO orders (
         order_id, name, number, address, shipping, shipping_cost, total_value,
-        status, phone_call_status, currency, marketing, note, sms_status,
+        items, status, phone_call_status, currency, marketing, note, sms_status,
         courier_status, district, thana, gender
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       RETURNING id, order_id`,
       args: [
         orderId,
@@ -47,9 +88,10 @@ export async function POST(request) {
         shipping,
         shippingCost,
         totalValue,
+        items,
         'Processing',
         'Pending',
-        'BDT',
+        CURRENCY,
         marketing,
         note,
         'Pending',
@@ -125,6 +167,10 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       orderId: row.order_id,
+      productPrice,
+      shippingCost,
+      totalValue,
+      quantity,
     });
   } catch (error) {
     console.error('Manual Order Creation Error:', error);

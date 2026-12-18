@@ -15,6 +15,7 @@ import { SteadfastPill, FraudCheckerBadge } from '@/components/SteadfastWidgets'
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { format } from "date-fns";
+import { BOOK_PRICE, DELIVERY_CHARGE } from "@/lib/pricing";
 
 // --- CONFIGURATION ---
 const CALL_OPTIONS = [
@@ -239,9 +240,9 @@ const OrderModal = ({
 
   // FIXED: Read values from root `order` object, falling back to `cartItem` only if necessary
   const shippingMethod = order.shipping || cartItem.shippingMethod || 'Standard';
-  const shippingCost = order.shippingCost || cartItem.shippingCost || 0;
-  const totalAmount = order.totalValue || cartItem.totalAmount || 0;
-  const productPrice = cartItem.price || cartItem.productPrice || 0;
+  const shippingCost = order.shippingCost ?? cartItem.shippingCost ?? 0;
+  const totalAmount = order.totalValue ?? cartItem.totalAmount ?? 0;
+  const productPrice = cartItem.price || cartItem.productPrice || (totalAmount > shippingCost ? totalAmount - shippingCost : 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -895,8 +896,8 @@ export default function PendingOrdersPage() {
             items: orderToMigrate.items,
             status: "Processing", // Default status for new confirmed orders
             phoneCallStatus: "Confirmed", // If migrated manually, marked as confirmed
-            shippingCost: orderToMigrate.shippingCost || 60,
-            totalValue: orderToMigrate.totalValue || (490 + (orderToMigrate.shippingCost || 60)),
+            shippingCost: orderToMigrate.shippingCost ?? DELIVERY_CHARGE,
+            totalValue: orderToMigrate.totalValue || (BOOK_PRICE + (orderToMigrate.shippingCost ?? DELIVERY_CHARGE)),
             note: orderToMigrate.note || null,
             scheduledDate: orderToMigrate.scheduledDate || null,
             source: "Abandoned Recovery", 
@@ -1023,9 +1024,22 @@ export default function PendingOrdersPage() {
     const dailyEntries = Object.entries(dailyCounts);
     const maxDaily = Math.max(...Object.values(dailyCounts), 1);
 
-    // Inside/Outside Dhaka
-    const insideDhaka = orders.filter(o => o.shipping === 'Inside Dhaka').length;
-    const outsideDhaka = orders.filter(o => o.shipping === 'Outside Dhaka').length;
+    // Inside/Outside Dhaka (handles parsed district, Bengali/English labels, and historical shipping costs)
+    const isInsideOrder = (o) =>
+      o.district === 'Dhaka City' ||
+      o.shipping === 'Inside Dhaka' ||
+      o.shipping === 'ঢাকার ভিতরে' ||
+      o.shippingCost === 60;
+    const isOutsideOrder = (o) =>
+      !isInsideOrder(o) && (
+        (o.district && o.district !== 'Dhaka City') ||
+        o.shipping === 'Outside Dhaka' ||
+        o.shipping === 'ঢাকার বাহিরে' ||
+        o.shipping === 'ঢাকার বাইরে' ||
+        o.shippingCost === 99
+      );
+    const insideDhaka = orders.filter(isInsideOrder).length;
+    const outsideDhaka = orders.filter(isOutsideOrder).length;
     const unknownShipping = total - insideDhaka - outsideDhaka;
 
     return { total, statusCounts, callCounts, conversionRate, confirmationRate, cancelRate, noAnswerRate, dailyEntries, maxDaily, insideDhaka, outsideDhaka, unknownShipping };
@@ -1529,18 +1543,31 @@ export default function PendingOrdersPage() {
 
                   {/* ── Address + Location row ── */}
                   <div className="px-4 pb-3 flex items-center justify-between gap-2 w-full min-w-0">
-                    <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                      <MapPin size={11} className={`shrink-0 ${order.shipping === 'Inside Dhaka' ? 'text-teal-400' : 'text-orange-400'}`} />
-                      <span className="text-gray-400 text-[11px] truncate flex-1 min-w-0 leading-tight pr-1">
-                        {order.address && order.address !== 'N/A' ? order.address : 'Address N/A'}
-                      </span>
-                    </div>
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 min-w-max ${
-                      order.shipping === 'Inside Dhaka' ? 'border-teal-500/30 bg-teal-500/10 text-teal-300'
-                      : 'border-orange-500/30 bg-orange-500/10 text-orange-300'
-                    }`}>
-                      {order.shipping === 'Inside Dhaka' ? 'INSIDE DHAKA' : order.shipping === 'Outside Dhaka' ? 'OUTSIDE DHAKA' : (order.shipping || 'N/A').toUpperCase()}
-                    </span>
+                    {(() => {
+                      const isInside = order.district === 'Dhaka City' || order.shipping === 'Inside Dhaka' || order.shipping === 'ঢাকার ভিতরে' || order.shippingCost === 60;
+                      const isOutside = !isInside && ((order.district && order.district !== 'Dhaka City') || order.shipping === 'Outside Dhaka' || order.shipping === 'ঢাকার বাহিরে' || order.shipping === 'ঢাকার বাইরে' || order.shippingCost === 99);
+                      const isNationwide = !isInside && !isOutside && (order.shipping === 'সারাদেশে হোম ডেলিভারি' || order.shipping === 'Nationwide Delivery' || order.shippingCost === DELIVERY_CHARGE);
+                      const badgeText = isInside ? 'INSIDE DHAKA' : isOutside ? 'OUTSIDE DHAKA' : isNationwide ? 'NATIONWIDE' : (order.shipping || 'N/A').toUpperCase();
+                      const pinColor = isInside ? 'text-teal-400' : isOutside ? 'text-orange-400' : 'text-emerald-400';
+                      const badgeClass = isInside
+                        ? 'border-teal-500/30 bg-teal-500/10 text-teal-300'
+                        : isOutside
+                          ? 'border-orange-500/30 bg-orange-500/10 text-orange-300'
+                          : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300';
+                      return (
+                        <>
+                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                            <MapPin size={11} className={`shrink-0 ${pinColor}`} />
+                            <span className="text-gray-400 text-[11px] truncate flex-1 min-w-0 leading-tight pr-1">
+                              {order.address && order.address !== 'N/A' ? order.address : 'Address N/A'}
+                            </span>
+                          </div>
+                          <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 min-w-max ${badgeClass}`}>
+                            {badgeText}
+                          </span>
+                        </>
+                      );
+                    })()}
                   </div>
 
                   {/* ── Delivery History row ── */}

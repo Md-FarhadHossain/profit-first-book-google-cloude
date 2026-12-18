@@ -2,6 +2,14 @@ import { NextResponse } from 'next/server';
 // Node.js এর বিল্ট-ইন ক্রিপ্টো মডিউল ইম্পোর্ট করা হচ্ছে
 import crypto from 'crypto';
 import { sendConfirmationSMS } from '@/lib/smsProvider';
+import {
+  BOOK_PRICE,
+  DEFAULT_SHIPPING_METHOD_BN,
+  PRODUCT_CATEGORY,
+  PRODUCT_ID,
+  PRODUCT_NAME,
+  calculateOrderPricing,
+} from '@/lib/pricing';
 
 // --- SHA-256 Hashing Helper Function ---
 // এই ফাংশনটি যেকোনো টেক্সটকে হ্যাশ করে দেবে
@@ -25,10 +33,11 @@ export async function POST(request) {
     const emailHash = sha256(customerDetails.email);
     const phoneHash = sha256(customerDetails.phone);
 
-    // --- Demo Order Generation (অপরিবর্তিত) ---
+    // --- Authoritative Server-Side Order Pricing ---
     const orderNumber = Math.floor(1000 + Math.random() * 9000);
     const orderKey = `wc_order_${Math.random().toString(36).substring(2, 15)}`;
-    const total = product.price + shippingInfo.cost;
+    const pricing = calculateOrderPricing({ quantity: product?.quantity || 1 });
+    const shippingTitle = shippingInfo?.title || DEFAULT_SHIPPING_METHOD_BN;
 
     // --- Final Order Data Object (হ্যাশ ভ্যালু সহ) ---
     const finalOrderData = {
@@ -38,15 +47,15 @@ export async function POST(request) {
         order_key: orderKey,
         payment_method: "cod",
         payment_method_title: "ক্যাশ অন ডেলিভারি",
-        shipping_method: shippingInfo.title,
+        shipping_method: shippingTitle,
         status: "processing",
         coupons: ""
       },
       totals: {
-        currency: "BDT",
-        shipping_total: shippingInfo.cost,
-        total: total,
-        subtotal: product.price,
+        currency: pricing.currency,
+        shipping_total: pricing.shippingCost,
+        total: pricing.totalValue,
+        subtotal: pricing.bookSubtotal,
       },
       customer: {
         billing: {
@@ -71,12 +80,12 @@ export async function POST(request) {
       },
       items: [
         {
-          item_id: product.id,
-          item_name: product.name,
-          sku: product.id,
-          price: product.price,
-          item_category: product.category,
-          quantity: 1,
+          item_id: product?.id || PRODUCT_ID,
+          item_name: product?.name || PRODUCT_NAME,
+          sku: product?.id || PRODUCT_ID,
+          price: BOOK_PRICE,
+          item_category: product?.category || PRODUCT_CATEGORY,
+          quantity: pricing.quantity,
           google_business_vertical: "retail",
           stockstatus: "instock",
         }

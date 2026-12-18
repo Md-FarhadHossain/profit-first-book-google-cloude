@@ -110,19 +110,22 @@ export async function syncActiveCouriers() {
           
           if (newSysStatus && newSysStatus !== order.status) {
             const oldStatus = order.status;
+            const orderQty = Array.isArray(order.items) && order.items.length > 0
+              ? order.items.reduce((sum, item) => sum + (Math.max(1, parseInt(item?.quantity, 10) || 1)), 0)
+              : 1;
 
             // Stock adjustment logic
             if (newSysStatus === 'Shipped' && oldStatus !== 'Shipped') {
               await db.update(stocks)
-                .set({ quantity: sql`${stocks.quantity} - 1` })
+                .set({ quantity: sql`${stocks.quantity} - ${orderQty}` })
                 .where(eq(stocks.name, 'Book'));
             } else if (newSysStatus === 'Returned' && oldStatus !== 'Returned') {
               await db.update(stocks)
-                .set({ quantity: sql`${stocks.quantity} + 1` })
+                .set({ quantity: sql`${stocks.quantity} + ${orderQty}` })
                 .where(eq(stocks.name, 'Book'));
             } else if (newSysStatus === 'Cancelled' && oldStatus !== 'Cancelled' && (oldStatus === 'Shipped' || oldStatus === 'Delivered')) {
               await db.update(stocks)
-                .set({ quantity: sql`${stocks.quantity} + 1` })
+                .set({ quantity: sql`${stocks.quantity} + ${orderQty}` })
                 .where(eq(stocks.name, 'Book'));
             }
 

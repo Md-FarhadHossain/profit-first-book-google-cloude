@@ -6,6 +6,18 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { XCircle, MessageCircle, Facebook } from "lucide-react"; 
 import { trackViewContent, trackAddToCart, trackInitiateCheckout, trackCustomEvent } from "@/lib/fbEvents";
+import {
+  BOOK_PRICE,
+  CURRENCY,
+  DEFAULT_SHIPPING_METHOD_BN,
+  DELIVERY_CHARGE,
+  POST_ID,
+  POST_TYPE,
+  PRODUCT_CATEGORY,
+  PRODUCT_ID,
+  PRODUCT_NAME,
+  TOTAL_SINGLE_BOOK,
+} from "@/lib/pricing";
 
 // --- FAKE 404 COMPONENT (The Trap) ---
 // This mimics a standard "Page Not Found" to fool the scammer
@@ -24,21 +36,11 @@ const getDeviceId = () => {
   return "unknown";
 };
 
-const PRODUCT_PRICE = 490;
-const PRODUCT_ID = "973";
-const PRODUCT_NAME = "Profit First for F-Commerce";
-const PRODUCT_CATEGORY = "Books";
-const CURRENCY = "BDT";
-const POST_ID = 913;
-const POST_TYPE = "product";
+const PRODUCT_PRICE = BOOK_PRICE;
 const API_URL = "/api";
 
 const HeroSection = () => {
-  // --- STATE FOR BANNING ---
-  // --- STATE FOR BANNING - REMOVED ---
-  // const [isBanned, setIsBanned] = useState(false);
-  // const [isCheckingBan, setIsCheckingBan] = useState(true);
-  const [shipping, setShipping] = useState("outside-dhaka");
+  const [shipping, setShipping] = useState("nationwide");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutStarted, setCheckoutStarted] = useState(false);
@@ -323,15 +325,15 @@ const HeroSection = () => {
     if ((!formData.name && !formData.number && !formData.address) || !behaviorData.device_id || !clientInfo.ip) return;
 
     const autoSaveTimer = setTimeout(async () => {
-        const shippingCost = shipping === "outside-dhaka" ? 99.0 : 60.0;
-        const totalValue = PRODUCT_PRICE + shippingCost;
+        const shippingCost = DELIVERY_CHARGE;
+        const totalValue = TOTAL_SINGLE_BOOK;
         
         const partialData = {
             deviceId: behaviorData.device_id,
             name: formData.name,
             number: formData.number,
             address: formData.address,
-            shipping: shipping === "outside-dhaka" ? "ঢাকার বাহিরে" : "ঢাকার ভিতরে",
+            shipping: DEFAULT_SHIPPING_METHOD_BN,
             shippingCost: shippingCost,
             totalValue: totalValue,
             items: [{ item_id: PRODUCT_ID, item_name: PRODUCT_NAME, price: PRODUCT_PRICE, item_category: PRODUCT_CATEGORY, quantity: 1 }],
@@ -437,13 +439,13 @@ const HeroSection = () => {
       const name = formData.name;
       const number = formData.number.trim();
       const address = formData.address;
-      const shippingCost = shipping === "outside-dhaka" ? 99.0 : 60.0;
-      const totalValue = PRODUCT_PRICE + shippingCost;
+      const shippingCost = DELIVERY_CHARGE;
+      const totalValue = TOTAL_SINGLE_BOOK;
       const currentDeviceId = behaviorData.device_id || localStorage.getItem("device_id") || "unknown";
 
       const orderData = {
         name, number, address,
-        shipping: shipping === "outside-dhaka" ? "ঢাকার বাহিরে" : "ঢাকার ভিতরে",
+        shipping: DEFAULT_SHIPPING_METHOD_BN,
         shippingCost, totalValue,
         status: "Processing", phoneCallStatus: "Pending",
         items: [{ item_id: PRODUCT_ID, item_name: PRODUCT_NAME, price: PRODUCT_PRICE, item_category: PRODUCT_CATEGORY, quantity: 1 }],
@@ -493,16 +495,21 @@ const HeroSection = () => {
       // --- SEND CONFIRMATION SMS ---
       // Removed redundant client-side trigger as SMS is sent by backend in /api/orders
 
+      const finalTotal = result.totalValue ?? totalValue;
+      const finalShippingCost = result.shippingCost ?? shippingCost;
+      const finalBookPrice = result.bookPrice ?? PRODUCT_PRICE;
+      const finalQuantity = result.quantity ?? 1;
+
       const params = new URLSearchParams({
         orderId: result.orderId.toString(),
-        total: totalValue.toString(),
-        shippingCost: shippingCost.toString(),
+        total: finalTotal.toString(),
+        shippingCost: finalShippingCost.toString(),
         currency: CURRENCY,
         productId: PRODUCT_ID,
         productName: PRODUCT_NAME,
         categoryName: PRODUCT_CATEGORY,
-        price: PRODUCT_PRICE.toString(),
-        quantity: "1",
+        price: finalBookPrice.toString(),
+        quantity: finalQuantity.toString(),
       });
 
       window.location.href = `/thank-you?${params.toString()}`;
@@ -514,7 +521,7 @@ const HeroSection = () => {
     }
   };
   
-  const calculatedTotal = PRODUCT_PRICE + (shipping === "outside-dhaka" ? 99 : 60);
+  const calculatedTotal = TOTAL_SINGLE_BOOK;
 
   // --- RENDER LOGIC: THE TRAP ---
   // --- RENDER LOGIC: THE TRAP - REMOVED ---
@@ -634,61 +641,40 @@ const HeroSection = () => {
               disabled={isSubmitting}
             >
               <Label
-                htmlFor="outside-dhaka"
-                className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer text-xl transition-all hover:bg-green-50/50 ${
-                  shipping === "outside-dhaka" 
-                    ? "bg-green-50 border-green-500 shadow-sm ring-1 ring-green-500" 
-                    : "border-gray-200 bg-white"
-                } ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+                htmlFor="nationwide-delivery"
+                className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer text-xl transition-all bg-green-50 border-green-500 shadow-sm ring-1 ring-green-500 ${
+                  isSubmitting ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
                 <div className="flex items-center space-x-3">
                   <RadioGroupItem 
-                    value="outside-dhaka" 
-                    id="outside-dhaka" 
+                    value="nationwide" 
+                    id="nationwide-delivery" 
                     disabled={isSubmitting} 
                     className="h-6 w-6 border-2 data-[state=checked]:border-green-600 data-[state=checked]:text-green-600"
                   />
-                  <span className="text-2xl font-medium">ঢাকার বাহিরে:</span>
+                  <span className="text-2xl font-medium">{DEFAULT_SHIPPING_METHOD_BN}:</span>
                 </div>
-                <span className="font-bold text-gray-700">99.00৳</span>
-              </Label>
-              <Label
-                htmlFor="inside-dhaka"
-                className={`flex items-center justify-between p-4 border rounded-lg cursor-pointer text-xl transition-all hover:bg-green-50/50 ${
-                  shipping === "inside-dhaka" 
-                    ? "bg-green-50 border-green-500 shadow-sm ring-1 ring-green-500" 
-                    : "border-gray-200 bg-white"
-                } ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
-              >
-                <div className="flex items-center space-x-3">
-                  <RadioGroupItem 
-                    value="inside-dhaka" 
-                    id="inside-dhaka" 
-                    disabled={isSubmitting} 
-                    className="h-6 w-6 border-2 data-[state=checked]:border-green-600 data-[state=checked]:text-green-600"
-                  />
-                  <span className="text-2xl font-medium">ঢাকার ভিতরে:</span>
-                </div>
-                <span className="font-bold text-gray-700">60.00৳</span>
+                <span className="font-bold text-gray-700">৳{DELIVERY_CHARGE}</span>
               </Label>
             </RadioGroup>
           </div>
           <div className="bg-gray-50 p-4 rounded-lg border">
              <div className="flex justify-between items-center mb-2">
               <span className="text-lg">বই মূল্য:</span>
-              <span className="text-lg font-medium">{PRODUCT_PRICE}৳</span>
+              <span className="text-lg font-medium">৳{PRODUCT_PRICE}</span>
             </div>
             <div className="flex justify-between items-center mb-2">
               <span className="text-lg">ডেলিভারি চার্জ:</span>
               <span className="text-lg font-medium">
-                {shipping === "outside-dhaka" ? "99" : "60"}৳
+                ৳{DELIVERY_CHARGE}
               </span>
             </div>
             <div className="border-t pt-2 mt-2">
               <div className="flex justify-between items-center">
                 <span className="text-xl font-bold">মোট:</span>
                 <span className="text-xl font-bold text-green-600">
-                  {calculatedTotal}৳
+                  ৳{calculatedTotal}
                 </span>
               </div>
             </div>
@@ -698,7 +684,7 @@ const HeroSection = () => {
             type="submit"
             disabled={isSubmitting || !clientInfo.ip}
           >
-            {isSubmitting ? "অর্ডার প্রসেসিং..." : `অর্ডার করুন ${calculatedTotal}৳`}
+            {isSubmitting ? "অর্ডার প্রসেসিং..." : `অর্ডার করুন ৳${calculatedTotal}`}
           </Button>
         </form>
         <div className="text-center mt-6 text-gray-600">

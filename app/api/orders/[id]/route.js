@@ -21,24 +21,27 @@ export async function PATCH(request, props) {
       }
 
       const oldStatus = existingOrder.status;
+      const orderQty = Array.isArray(existingOrder.items) && existingOrder.items.length > 0
+        ? existingOrder.items.reduce((sum, item) => sum + (Math.max(1, parseInt(item?.quantity, 10) || 1)), 0)
+        : 1;
 
       // 2. Default Book stock interaction mapped to the specific state shifts
       // If it changed TO Shipped from something else
       if (status === 'Shipped' && oldStatus !== 'Shipped') {
         await db.update(stocks)
-          .set({ quantity: sql`${stocks.quantity} - 1` })
+          .set({ quantity: sql`${stocks.quantity} - ${orderQty}` })
           .where(eq(stocks.name, 'Book'));
       }
       // If it changed TO Returned from something else
       else if (status === 'Returned' && oldStatus !== 'Returned') {
          await db.update(stocks)
-          .set({ quantity: sql`${stocks.quantity} + 1` })
+          .set({ quantity: sql`${stocks.quantity} + ${orderQty}` })
           .where(eq(stocks.name, 'Book'));
       }
       // If it changed TO Cancelled from something else
       else if (status === 'Cancelled' && oldStatus !== 'Cancelled' && (oldStatus === 'Shipped' || oldStatus === 'Delivered')) {
          await db.update(stocks)
-          .set({ quantity: sql`${stocks.quantity} + 1` })
+          .set({ quantity: sql`${stocks.quantity} + ${orderQty}` })
           .where(eq(stocks.name, 'Book'));
       }
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { getStockHistoryById, updateStockCosts } from '../../../../actions/stock';
+import { BOOK_PRICE } from '@/lib/pricing';
 import {
   ArrowLeft, Save, RefreshCw, Calculator, Package,
   Plus, Trash2, BookOpen, Truck, Layers, ChevronRight,
@@ -80,7 +81,7 @@ export default function StockBatchCostPage({ params }) {
   const [isEditing, setIsEditing] = useState(false);
   const [stockEntry, setStockEntry] = useState(null);
   const [hasSavedCosts, setHasSavedCosts] = useState(false);
-  const [sellingPrice, setSellingPrice] = useState('490');
+  const [sellingPrice, setSellingPrice] = useState(String(BOOK_PRICE));
   const [isEditingSP, setIsEditingSP] = useState(false);
 
   const [costs, setCosts] = useState({

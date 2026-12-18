@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import hubsData from "../../../../steadfast_hubs.json";
+import { BOOK_PRICE, DEFAULT_SHIPPING_METHOD_EN, DELIVERY_CHARGE } from "@/lib/pricing";
 
 const InlineSteadfastWidget = ({ phone }) => {
   const [data, setData] = useState(null);
@@ -150,9 +151,10 @@ export default function ManualOrderPage() {
     number: "",
     address: "",
     source: "WhatsApp",
-    shipping: "Inside Dhaka",
-    shippingCost: 60,
-    productPrice: "",
+    shipping: DEFAULT_SHIPPING_METHOD_EN,
+    shippingCost: DELIVERY_CHARGE,
+    quantity: 1,
+    productPrice: String(BOOK_PRICE),
     note: "",
     district: "",
     thana: "",
@@ -186,6 +188,9 @@ export default function ManualOrderPage() {
       district: newDistrict,
       thana: "",
       zip: distObj?.postal_code || "",
+      shipping: newDistrict
+        ? (newDistrict === "Dhaka City" ? "Inside Dhaka" : "Outside Dhaka")
+        : DEFAULT_SHIPPING_METHOD_EN,
     }));
   };
 
@@ -211,17 +216,20 @@ export default function ManualOrderPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleShippingChange = (value) => {
+  const handleQuantityChange = (newQty) => {
+    const qty = Math.max(1, parseInt(newQty, 10) || 1);
     setFormData((prev) => ({
       ...prev,
-      shipping: value,
-      shippingCost: value === "Inside Dhaka" ? 60 : 99,
+      quantity: qty,
+      productPrice: String(qty * BOOK_PRICE),
     }));
   };
 
   const calculateTotal = () => {
     const price = parseFloat(formData.productPrice) || 0;
-    return price + formData.shippingCost;
+    const ship = parseFloat(formData.shippingCost);
+    const shippingAmount = Number.isFinite(ship) && ship >= 0 ? ship : 0;
+    return price + shippingAmount;
   };
 
   // Fire browser-side Facebook Pixel Purchase event with all enriched data
@@ -294,7 +302,7 @@ export default function ManualOrderPage() {
       const data = await res.json();
 
       if (data.success) {
-        const totalValue = calculateTotal();
+        const totalValue = data.totalValue ?? calculateTotal();
         // Fire browser-side pixel with enriched user data
         fireBrowserPixel(data.orderId, totalValue);
 
@@ -305,9 +313,10 @@ export default function ManualOrderPage() {
           number: "",
           address: "",
           source: "WhatsApp",
-          shipping: "Inside Dhaka",
-          shippingCost: 60,
-          productPrice: "",
+          shipping: DEFAULT_SHIPPING_METHOD_EN,
+          shippingCost: DELIVERY_CHARGE,
+          quantity: 1,
+          productPrice: String(BOOK_PRICE),
           note: "",
           district: "",
           thana: "",
@@ -535,47 +544,48 @@ export default function ManualOrderPage() {
                     </div>
 
                     {/* Financials */}
-                    <div className="bg-gray-950/50 p-4 rounded-xl border border-gray-800 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="bg-gray-950/50 p-4 rounded-xl border border-gray-800 grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400 pl-1">Product Price (Tk)</label>
+                            <label className="text-xs font-medium text-gray-400 pl-1">Quantity</label>
+                            <input
+                                type="number"
+                                min="1"
+                                name="quantity"
+                                value={formData.quantity}
+                                onChange={(e) => handleQuantityChange(e.target.value)}
+                                className="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 px-3 text-sm text-white focus:outline-none focus:border-blue-500 transition-all"
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-gray-400 pl-1">Book Price (৳{BOOK_PRICE}/unit)</label>
                             <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold">৳</span>
                                 <input
                                     type="number"
+                                    min="0"
                                     name="productPrice"
                                     value={formData.productPrice}
                                     onChange={handleInputChange}
-                                    placeholder="0"
+                                    placeholder={String(BOOK_PRICE)}
                                     className="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 pl-8 pr-4 text-sm text-white focus:outline-none focus:border-blue-500 transition-all"
                                 />
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-400 pl-1">Shipping Zone</label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => handleShippingChange("Inside Dhaka")}
-                                    className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${
-                                        formData.shipping === "Inside Dhaka"
-                                        ? "bg-blue-600 border-blue-500 text-white"
-                                        : "bg-gray-900 border-gray-700 text-gray-400 hover:bg-gray-800"
-                                    }`}
-                                >
-                                    Inside Dhaka (60)
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleShippingChange("Outside Dhaka")}
-                                    className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${
-                                        formData.shipping === "Outside Dhaka"
-                                        ? "bg-blue-600 border-blue-500 text-white"
-                                        : "bg-gray-900 border-gray-700 text-gray-400 hover:bg-gray-800"
-                                    }`}
-                                >
-                                    Outside (99)
-                                </button>
+                            <label className="text-xs font-medium text-gray-400 pl-1">Delivery Charge (Nationwide)</label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-bold">৳</span>
+                                <input
+                                    type="number"
+                                    min="0"
+                                    name="shippingCost"
+                                    value={formData.shippingCost}
+                                    onChange={handleInputChange}
+                                    placeholder={String(DELIVERY_CHARGE)}
+                                    className="w-full bg-gray-900 border border-gray-700 rounded-lg py-2 pl-8 pr-4 text-sm text-white focus:outline-none focus:border-blue-500 transition-all"
+                                />
                             </div>
                         </div>
                     </div>
@@ -653,12 +663,14 @@ export default function ManualOrderPage() {
 
                     <div className="space-y-2">
                         <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Subtotal</span>
+                            <span className="text-gray-500">
+                              {formData.quantity > 1 ? `Book Price (${formData.quantity} × ৳${BOOK_PRICE})` : "Book Price"}
+                            </span>
                             <span className="text-gray-300">৳ {formData.productPrice || 0}</span>
                         </div>
                         <div className="flex justify-between text-sm">
-                            <span className="text-gray-500">Shipping</span>
-                            <span className="text-gray-300">৳ {formData.shippingCost}</span>
+                            <span className="text-gray-500">Delivery Charge</span>
+                            <span className="text-gray-300">৳ {formData.shippingCost === "" ? 0 : formData.shippingCost}</span>
                         </div>
                     </div>
 

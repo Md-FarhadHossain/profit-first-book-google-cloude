@@ -197,6 +197,12 @@ function ThankYouContent() {
   // --- Data for displaying on the page ---
   const displayOrderId = searchParams.get("orderId");
   const displayTotal = searchParams.get("total");
+  const displayPrice = searchParams.get("price");
+  const displayShipping = searchParams.get("shippingCost");
+  const displayQuantity = parseInt(searchParams.get("quantity") || "1", 10) || 1;
+  const displayBookSubtotal = displayPrice
+    ? (parseFloat(displayPrice) * displayQuantity).toString()
+    : null;
 
   // Replace with your actual Facebook group URL
   const FACEBOOK_GROUP_URL = "https://www.facebook.com/groups/facebook.uddokta";
@@ -243,11 +249,25 @@ function ThankYouContent() {
           )} */}
 
           {displayTotal && (
-            <div className="bg-linear-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200">
-              <p className=" text-gray-500 mb-1">মোট মূল্য</p>
-              <p className="text-2xl font-bold text-green-600">
-                {displayTotal}৳
-              </p>
+            <div className="bg-linear-to-r from-green-50 to-emerald-50 rounded-xl p-4 border border-green-200 space-y-2">
+              {displayBookSubtotal && displayShipping && (
+                <>
+                  <div className="flex justify-between items-center text-sm text-gray-600">
+                    <span>বই মূল্য{displayQuantity > 1 ? ` (${displayQuantity}টি)` : ""}:</span>
+                    <span className="font-medium text-gray-800">৳{displayBookSubtotal}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm text-gray-600 pb-2 border-b border-green-200/80">
+                    <span>ডেলিভারি চার্জ:</span>
+                    <span className="font-medium text-gray-800">৳{displayShipping}</span>
+                  </div>
+                </>
+              )}
+              <div className="flex justify-between items-center">
+                <p className="text-gray-700 font-semibold">মোট মূল্য</p>
+                <p className="text-2xl font-bold text-green-600">
+                  ৳{displayTotal}
+                </p>
+              </div>
             </div>
           )}
         </div>

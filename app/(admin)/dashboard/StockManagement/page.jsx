@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { BOOK_PRICE } from '@/lib/pricing';
 import { getStock, getStockHistory, addStockHistory, deleteStockHistory } from '../../../actions/stock';
 import { addExpense, getExpenses, deleteExpense } from '../../../actions/expenses';
 import { addFacebookCost, getFacebookCosts, deleteFacebookCost } from '../../../actions/facebook';
@@ -253,7 +254,7 @@ export default function StockManagementPage() {
     }
   };
 
-  const stockValue = stock * 490; // Remaining stock × selling price
+  const stockValue = stock * BOOK_PRICE; // Remaining stock × selling price
 
   // ── Financial Calculators ──────────────────────────────────────────────────
   const totalExpensesAll = calculateTotalExpenses();
@@ -502,7 +503,7 @@ export default function StockManagementPage() {
           ) : (
             <div className="text-4xl font-bold tracking-tighter text-cyan-300 drop-shadow-md break-all text-center mt-2">৳ {stockValue.toLocaleString()}</div>
           )}
-          <span className="text-xs text-gray-500 mt-3 uppercase tracking-wider font-semibold">Remaining stock @ ৳490 / unit</span>
+          <span className="text-xs text-gray-500 mt-3 uppercase tracking-wider font-semibold">Remaining stock @ ৳{BOOK_PRICE} / unit</span>
         </div>
 
         {/* New Payment Amount Card */}

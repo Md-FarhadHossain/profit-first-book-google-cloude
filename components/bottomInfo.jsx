@@ -3,6 +3,7 @@ import React from 'react';
 import Image from "next/image";
 import heroBookCover from "@/components/assets/hero-book-cover.webp";
 import OrderNowBtn from './orderNowBtn';
+import { DISCOUNT_BADGE_TEXT } from "@/lib/pricing";
 
 export default function HeroSection() {
   // Load Fonts and Icons
@@ -86,45 +87,34 @@ export default function HeroSection() {
                 (হার্ড কভার এডিশন)
               </p>
 
-              {/* Offer Coupon */}
-              <div className="w-full max-w-[440px] mb-8">
-                {/* Urgency pill */}
-                <div className="flex justify-center lg:justify-start mb-3">
-                  <span className="inline-flex items-center gap-2 bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] px-3.5 py-1 rounded-full text-sm font-bold">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F43F5E] opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E11D48]"></span>
-                    </span>
-                    সীমিত সময়ের অফার
-                  </span>
+              {/* Offer Box */}
+              <div className="bg-[#F0FFF4]/70 border-2 border-dashed border-[#28a745] rounded-2xl px-4 py-5 sm:px-7 sm:py-6 mb-8 relative w-full max-w-[460px]">
+                <div className="absolute -top-3.5 left-1/2 lg:left-7 -translate-x-1/2 lg:translate-x-0 bg-[#dc3545] text-white py-1 px-4 rounded-full text-xs sm:text-sm font-bold shadow-sm whitespace-nowrap">
+                  সীমিত সময়ের অফার!
                 </div>
 
-                {/* Ticket */}
-                <div className="relative grid grid-cols-[1.1fr_1fr] rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(225,29,72,0.25)]">
-                  {/* Left: Discount */}
-                  <div className="bg-[linear-gradient(135deg,#FF416C,#FF4B2B)] text-white flex flex-col items-center justify-center py-5 px-3">
-                    <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
-                      ফ্ল্যাট
+                <div className="grid grid-cols-2 items-center divide-x divide-dashed divide-[#28a745]/35 pt-1">
+                  {/* Left: 30% Off */}
+                  <div className="pr-3 sm:pr-6 flex flex-col items-center lg:items-start text-center lg:text-left">
+                    <span className="text-xs sm:text-sm font-semibold text-[#4b5563] mb-1.5 flex items-center gap-1.5 whitespace-nowrap">
+                      <i className="fas fa-tag text-[#28a745]"></i>
+                      বইয়ের মূল্যে
                     </span>
-                    <span className="text-5xl sm:text-6xl font-extrabold leading-none drop-shadow-sm">৩০%</span>
-                    <span className="text-2xl sm:text-3xl font-bold leading-tight">ছাড়!</span>
-                  </div>
-
-                  {/* Right: Delivery */}
-                  <div className="bg-[#FFFBEB] flex flex-col items-center justify-center py-5 px-3 text-center">
-                    <span className="w-11 h-11 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shadow-md mb-1.5">
-                      <i className="fas fa-truck text-lg"></i>
-                    </span>
-                    <span className="text-sm sm:text-base font-semibold text-[#92400E] leading-tight">সারাদেশে ডেলিভারি</span>
-                    <span className="text-2xl sm:text-3xl font-extrabold text-[#B45309] leading-tight">
-                      মাত্র ৳৪৯
+                    <span className="text-[26px] sm:text-4xl font-extrabold text-[#28a745] leading-none whitespace-nowrap">
+                      {DISCOUNT_BADGE_TEXT}
                     </span>
                   </div>
 
-                  {/* Perforation + notches */}
-                  <div className="absolute top-3 bottom-3 left-[52.4%] border-l-2 border-dashed border-white/70 pointer-events-none"></div>
-                  <div className="absolute -top-3 left-[52.4%] -translate-x-1/2 w-6 h-6 rounded-full bg-white"></div>
-                  <div className="absolute -bottom-3 left-[52.4%] -translate-x-1/2 w-6 h-6 rounded-full bg-white"></div>
+                  {/* Right: 49 Tk Nationwide Delivery */}
+                  <div className="pl-3 sm:pl-6 flex flex-col items-center lg:items-start text-center lg:text-left">
+                    <span className="text-xs sm:text-sm font-semibold text-[#4b5563] mb-1.5 flex items-center gap-1.5 whitespace-nowrap">
+                      <i className="fas fa-truck text-[#28a745]"></i>
+                      সারাদেশে ডেলিভারি
+                    </span>
+                    <span className="text-[26px] sm:text-4xl font-extrabold text-[#343a40] leading-none whitespace-nowrap">
+                      মাত্র <span className="text-[#28a745]">৳৪৯</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 

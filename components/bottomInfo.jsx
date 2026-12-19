@@ -3,7 +3,6 @@ import React from 'react';
 import Image from "next/image";
 import heroBookCover from "@/components/assets/hero-book-cover.webp";
 import OrderNowBtn from './orderNowBtn';
-import { DISCOUNT_BADGE_TEXT } from "@/lib/pricing";
 
 export default function HeroSection() {
   // Load Fonts and Icons
@@ -87,14 +86,45 @@ export default function HeroSection() {
                 (হার্ড কভার এডিশন)
               </p>
 
-              {/* Price Box */}
-              <div className="bg-white lg:bg-[#F0FFF4]/50 border-2 border-dashed border-[#28a745] rounded-2xl p-4 lg:p-6 mb-8 relative w-full max-w-[400px] lg:max-w-none lg:w-auto lg:inline-block">
-                <div className="absolute -top-4 left-1/2 lg:left-8 -translate-x-1/2 lg:translate-x-0 bg-[#dc3545] text-white py-1 px-4 rounded-full text-sm font-bold shadow-md whitespace-nowrap">
-                  {DISCOUNT_BADGE_TEXT}
+              {/* Offer Coupon */}
+              <div className="w-full max-w-[440px] mb-8">
+                {/* Urgency pill */}
+                <div className="flex justify-center lg:justify-start mb-3">
+                  <span className="inline-flex items-center gap-2 bg-[#FFF1F2] text-[#E11D48] border border-[#FECDD3] px-3.5 py-1 rounded-full text-sm font-bold">
+                    <span className="relative flex h-2.5 w-2.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#F43F5E] opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#E11D48]"></span>
+                    </span>
+                    সীমিত সময়ের অফার
+                  </span>
                 </div>
-                <div className="flex justify-center lg:justify-start items-end gap-4 pt-2">
-                  <span className="text-4xl lg:text-5xl font-bold text-[#28a745]">৳ ৫৫০</span>
-                  <span className="text-2xl lg:text-3xl line-through text-gray-400 mb-1">৳ ৭৯০</span>
+
+                {/* Ticket */}
+                <div className="relative grid grid-cols-[1.1fr_1fr] rounded-2xl overflow-hidden shadow-[0_12px_30px_rgba(225,29,72,0.25)]">
+                  {/* Left: Discount */}
+                  <div className="bg-[linear-gradient(135deg,#FF416C,#FF4B2B)] text-white flex flex-col items-center justify-center py-5 px-3">
+                    <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full mb-1">
+                      ফ্ল্যাট
+                    </span>
+                    <span className="text-5xl sm:text-6xl font-extrabold leading-none drop-shadow-sm">৩০%</span>
+                    <span className="text-2xl sm:text-3xl font-bold leading-tight">ছাড়!</span>
+                  </div>
+
+                  {/* Right: Delivery */}
+                  <div className="bg-[#FFFBEB] flex flex-col items-center justify-center py-5 px-3 text-center">
+                    <span className="w-11 h-11 rounded-full bg-[#F59E0B] text-white flex items-center justify-center shadow-md mb-1.5">
+                      <i className="fas fa-truck text-lg"></i>
+                    </span>
+                    <span className="text-sm sm:text-base font-semibold text-[#92400E] leading-tight">সারাদেশে ডেলিভারি</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-[#B45309] leading-tight">
+                      মাত্র ৳৪৯
+                    </span>
+                  </div>
+
+                  {/* Perforation + notches */}
+                  <div className="absolute top-3 bottom-3 left-[52.4%] border-l-2 border-dashed border-white/70 pointer-events-none"></div>
+                  <div className="absolute -top-3 left-[52.4%] -translate-x-1/2 w-6 h-6 rounded-full bg-white"></div>
+                  <div className="absolute -bottom-3 left-[52.4%] -translate-x-1/2 w-6 h-6 rounded-full bg-white"></div>
                 </div>
               </div>
 
